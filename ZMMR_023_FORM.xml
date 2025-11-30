@@ -1,0 +1,599 @@
+*&---------------------------------------------------------------------*
+*& Include          ZMMR_023_FORM
+*&---------------------------------------------------------------------*
+*&---------------------------------------------------------------------*
+*& Form frm_get_data
+*&---------------------------------------------------------------------*
+*& Get data
+*&---------------------------------------------------------------------*
+FORM frm_get_data .
+
+  DATA: lv_lifnr TYPE lifnr.
+
+  FREE gt_data.
+
+* Get data
+  SELECT a~matnr,
+         a~ersda,
+         a~ernam,
+         a~laeda,
+         a~mtart,
+         a~matkl,
+         a~spart,  "add division
+         t~vtext,  "add division desc
+         a~meins,
+         a~groes,
+         a~labor,
+         a~brgew,
+         a~ntgew,
+         a~gewei,
+         a~volum,
+         a~voleh,
+         a~ean11,
+         a~laeng,
+         a~breit,
+         a~hoehe,
+         a~meabm,
+         a~prdha,
+         a~extwg,
+         a~mstae,
+         a~mstav,
+         a~mstde,
+         a~mstdv,
+         a~iprkz,
+         a~ferth,
+         a~normt,
+         a~zacdc,
+         a~zbrand,
+         a~zbattery,
+         a~zcharger,
+         a~zproduct,
+         a~zpower,
+         a~znominal,
+         a~zampere,
+         a~zmm_ce,
+         a~zmm_prdty,
+         a~zmm_extwg_add,
+         a~zmm_extwg_add2,
+         a~zmm_extwg_add3,
+         a~zmm_dg_uncode,
+         a~zmm_series,
+         a~zmm_sub_brand,
+         a~zmm_warr_periods,
+         a~profl,
+         a~raube,
+         a~serial,
+         a~wrkst,
+         d~maktx,
+         b~werks,
+         b~mmsta,
+         b~dismm,
+         b~dispo,
+         b~plifz,
+         b~webaz,
+         b~disls,
+         b~beskz,
+         b~minbe,
+         b~eisbe,
+         b~bstmi,
+         b~bstma,
+         b~dzeit,
+         b~wzeit,
+         b~lgrad,
+         b~mtvfp,
+         b~stawn,
+         b~herkl,
+         b~vrmod,
+         b~vint1,
+         b~vint2,
+         b~strgr,
+         b~fxhor,
+         b~shflg,
+         b~shzet,
+         b~bstrf,
+         e~bwkey,
+         c~vkorg,
+         c~vtweg,
+         c~vmsta,
+         c~vmstd,
+         f~bukrs
+    INTO TABLE @DATA(lt_matnr)
+    FROM mara AS a
+    INNER JOIN makt AS d
+       ON a~matnr = d~matnr
+    LEFT OUTER JOIN marc AS b
+      ON a~matnr = b~matnr
+    LEFT OUTER JOIN t001w AS e
+      ON b~werks = e~werks
+    LEFT OUTER JOIN t001k AS f
+      ON e~bwkey = f~bwkey
+    LEFT OUTER JOIN mvke AS c
+      ON a~matnr = c~matnr
+    LEFT OUTER JOIN tspat AS t
+    ON a~spart = t~spart
+   WHERE a~matnr IN @s_matnr
+     AND a~ersda IN @s_ersda
+     AND a~matkl IN @s_matkl
+     AND a~mstae IN @s_mstae
+     AND a~zmm_prdty IN @s_prdty
+     AND d~spras IN @s_spras
+     AND b~werks IN @s_werks
+     AND b~dismm IN @s_dismm
+     AND b~beskz IN @s_beskz
+     AND c~vkorg IN @gra_vkorg   "s_vkorg
+     AND c~vtweg IN @s_vtweg
+    AND t~spras = @sy-langu.
+
+  IF sy-subrc <> 0.
+    MESSAGE s001 DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+
+* Get sales & plant mapping
+  SELECT *
+    INTO TABLE @DATA(lt_tvkwz)
+    FROM tvkwz.
+  SORT lt_tvkwz BY vkorg werks.
+  DELETE ADJACENT DUPLICATES FROM lt_tvkwz COMPARING vkorg werks.
+
+  DATA(lt_matnr_tmp) = lt_matnr.
+  SORT lt_matnr_tmp BY matnr.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING matnr.
+* Get carton info
+  SELECT *
+    INTO TABLE @DATA(lt_marm)
+    FROM marm
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE matnr = @lt_matnr_tmp-matnr.
+  SORT lt_marm BY matnr meinh.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY labor.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING labor.
+* Get text of labor
+  SELECT *
+    INTO TABLE @DATA(lt_t024x)
+    FROM t024x
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE spras = @sy-langu
+     AND labor = @lt_matnr_tmp-labor.
+  SORT lt_t024x BY labor.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY mtart.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING mtart.
+  SELECT *
+    INTO TABLE @DATA(lt_t134t)
+    FROM t134t
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE spras = @sy-langu
+     AND mtart = @lt_matnr_tmp-mtart.
+  SORT lt_t134t BY mtart.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY matkl.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING matkl.
+* Get description of material group
+  SELECT *
+    INTO TABLE @DATA(lt_t023t)
+    FROM t023t
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE spras = @sy-langu
+     AND matkl = @lt_matnr_tmp-matkl.
+  SORT lt_t023t BY matkl.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY matnr bwkey.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING matnr bwkey.
+  SELECT a~matnr,
+         a~bwkey,
+         a~zplp3,
+         a~zpld3,
+         b~bukrs,
+         c~waers
+    INTO TABLE @DATA(lt_mbew)
+    FROM mbew AS a
+   INNER JOIN t001k AS b
+      ON a~bwkey = b~bwkey
+   INNER JOIN t001 AS c
+      ON b~bukrs = c~bukrs
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE a~matnr = @lt_matnr_tmp-matnr
+     AND a~bwkey = @lt_matnr_tmp-bwkey.
+  SORT lt_mbew BY matnr bwkey.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY zmm_extwg_add.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING zmm_extwg_add.
+  SELECT *
+    INTO TABLE @DATA(lt_atr03)
+    FROM zmmt_attr_03
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE zmm_extwg_add = @lt_matnr_tmp-zmm_extwg_add.
+  SORT lt_atr03 BY zmm_extwg_add.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY zmm_prdty.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING zmm_prdty.
+  SELECT *
+    INTO TABLE @DATA(lt_atr02)
+    FROM zmmt_attr_02
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE zmm_prdty = @lt_matnr_tmp-zmm_prdty.
+  SORT lt_atr02 BY zmm_prdty.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY matnr bukrs.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING matnr bukrs.
+* Get Pur.Info.Record
+  SELECT a~infnr,
+         a~matnr,
+         a~lifnr,
+         b~ekorg,
+         b~esokz,
+         b~werks,
+         b~netpr,
+         b~prdat
+    INTO TABLE @DATA(lt_pir)
+    FROM eina AS a
+   INNER JOIN eine AS b
+      ON a~infnr = b~infnr
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE a~matnr = @lt_matnr_tmp-matnr
+     AND a~loekz = @space
+     AND b~ekorg = @lt_matnr_tmp-bukrs
+     AND b~loekz = @space.
+*     AND b~prdat >= @sy-datum.
+
+  IF sy-subrc = 0.
+    SORT lt_pir BY lifnr matnr ekorg werks esokz.
+    SELECT *
+      INTO TABLE @DATA(lt_a017)
+      FROM a017
+       FOR ALL ENTRIES IN @lt_pir
+     WHERE kappl = 'M'
+       AND kschl = 'ZPR0'
+       AND lifnr = @lt_pir-lifnr
+       AND matnr = @lt_pir-matnr
+       AND ekorg = @lt_pir-ekorg
+       AND werks = @lt_pir-werks
+       AND esokz = @lt_pir-esokz
+       AND datbi >= @sy-datum
+       AND datab <= @sy-datum.
+    SORT lt_a017 BY lifnr matnr ekorg werks esokz.
+    SORT lt_pir BY ekorg matnr werks lifnr.
+  ENDIF.
+
+  lt_matnr_tmp = lt_matnr.
+  SORT lt_matnr_tmp BY matnr werks.
+  DELETE ADJACENT DUPLICATES FROM lt_matnr_tmp COMPARING matnr werks.
+
+* Get source list
+  SELECT matnr,
+         werks,
+         lifnr
+    INTO TABLE @DATA(lt_eord)
+    FROM eord
+     FOR ALL ENTRIES IN @lt_matnr_tmp
+   WHERE matnr = @lt_matnr_tmp-matnr
+     AND werks = @lt_matnr_tmp-werks
+     AND vdatu <= @sy-datum
+     AND bdatu >= @sy-datum.
+  SORT lt_eord BY matnr werks lifnr.
+  DELETE ADJACENT DUPLICATES FROM lt_eord COMPARING matnr werks lifnr.
+
+  SORT lt_matnr BY matnr werks vkorg vtweg.
+  LOOP AT lt_matnr INTO DATA(ls_matnr).
+    IF  NOT ls_matnr-vkorg IS INITIAL
+    AND NOT ls_matnr-werks IS INITIAL.
+      READ TABLE lt_tvkwz TRANSPORTING NO FIELDS WITH KEY vkorg = ls_matnr-vkorg
+                                                          werks = ls_matnr-werks
+                                                 BINARY SEARCH.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+    ENDIF.
+*    AT NEW matnr.
+*      READ TABLE lt_marm INTO DATA(ls_marm) WITH KEY matnr = ls_matnr-matnr
+*                                            BINARY SEARCH.
+*    ENDAT.
+
+    CASE ls_matnr-werks+0(2).
+      WHEN 'US'.
+      WHEN 'UK' OR 'NL'.
+        ls_matnr-meins = 'ST'.
+      WHEN 'CA'.
+        ls_matnr-meins = 'PCA'.
+    ENDCASE.
+
+    READ TABLE lt_marm INTO DATA(ls_marm) WITH KEY matnr = ls_matnr-matnr
+                                                   meinh = ls_matnr-meins
+                                          BINARY SEARCH.
+    READ TABLE lt_t024x INTO DATA(ls_t024x) WITH KEY labor = ls_matnr-labor
+                                            BINARY SEARCH.
+    READ TABLE lt_t134t INTO DATA(ls_t134t) WITH KEY mtart = ls_matnr-mtart
+                                            BINARY SEARCH.
+    READ TABLE lt_t023t INTO DATA(ls_t023t) WITH KEY matkl = ls_matnr-matkl
+                                            BINARY SEARCH.
+    READ TABLE lt_atr02 INTO DATA(ls_atr02) WITH KEY zmm_prdty = ls_matnr-zmm_prdty
+                                            BINARY SEARCH.
+    READ TABLE lt_atr03 INTO DATA(ls_atr03) WITH KEY zmm_extwg_add = ls_matnr-zmm_extwg_add
+                                            BINARY SEARCH.
+    APPEND INITIAL LINE TO gt_data ASSIGNING FIELD-SYMBOL(<ls_data>).
+    <ls_data> = CORRESPONDING #( ls_matnr ).
+    <ls_data>-zmm_extwg_add_des = ls_atr03-zmm_extwg_add_des.
+    <ls_data>-zmm_prdty_des = ls_atr02-zmm_prdty_des.
+    <ls_data>-mtbez = ls_t134t-mtbez.
+    <ls_data>-laeng = ls_marm-laeng.
+    <ls_data>-breit = ls_marm-breit.
+    <ls_data>-hoehe = ls_marm-hoehe.
+    <ls_data>-meabm = ls_marm-meabm.
+    <ls_data>-volum = ls_marm-volum.
+    <ls_data>-voleh = ls_marm-voleh.
+    <ls_data>-brgew = ls_marm-brgew.
+    <ls_data>-gewei = ls_marm-gewei.
+    <ls_data>-ean11 = ls_marm-ean11.
+    IF ls_matnr-gewei <> ls_marm-gewei.
+      CALL FUNCTION 'UNIT_CONVERSION_SIMPLE'
+        EXPORTING
+          input                = ls_matnr-ntgew
+          unit_in              = ls_matnr-gewei
+          unit_out             = ls_marm-gewei
+        IMPORTING
+          output               = <ls_data>-ntgew
+        EXCEPTIONS
+          conversion_not_found = 1
+          division_by_zero     = 2
+          input_invalid        = 3
+          output_invalid       = 4
+          overflow             = 5
+          type_invalid         = 6
+          units_missing        = 7
+          unit_in_not_found    = 8
+          unit_out_not_found   = 9
+          OTHERS               = 10.
+    ENDIF.
+
+    READ TABLE lt_marm INTO ls_marm WITH KEY matnr = ls_matnr-matnr
+                                             meinh = 'KAR'
+                                         BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-carton = ls_marm-meinh.
+      <ls_data>-umrez = ls_marm-umrez.
+      <ls_data>-umren = ls_marm-umren.
+      <ls_data>-carton_ean11 = ls_marm-ean11.
+    ENDIF.
+
+* Pallet quantity (Low): MARM- MEINH = “ZPL”, get UMREZ / UMREN
+    READ TABLE lt_marm INTO ls_marm WITH KEY matnr = ls_matnr-matnr
+                                             meinh = 'ZPL'
+                                         BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-zpl = ls_marm-umrez / ls_marm-umren.
+    ENDIF.
+* Pallet quantity (High): MARM- MEINH = “ZPH”, get UMREZ / UMREN
+    READ TABLE lt_marm INTO ls_marm WITH KEY matnr = ls_matnr-matnr
+                                             meinh = 'ZPH'
+                                         BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-zpH = ls_marm-umrez / ls_marm-umren.
+    ENDIF.
+
+* 40 FT Qty: MARM- MEINH = “ZC2”, get UMREZ / UMREN
+    READ TABLE lt_marm INTO ls_marm WITH KEY matnr = ls_matnr-matnr
+                                             meinh = 'ZC2'
+                                         BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-zz40ftqty = ls_marm-umrez / ls_marm-umren.
+    ENDIF.
+* 20 FT Qty: MARM- MEINH = “ZC1”, get UMREZ / UMREN
+    READ TABLE lt_marm INTO ls_marm WITH KEY matnr = ls_matnr-matnr
+                                             meinh = 'ZC1'
+                                         BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-zz20ftqty = ls_marm-umrez / ls_marm-umren.
+    ENDIF.
+
+    <ls_data>-lbtxt = ls_t024x-lbtxt.
+    <ls_data>-wgbez = ls_t023t-wgbez.
+
+    READ TABLE lt_mbew INTO DATA(ls_mbew) WITH KEY matnr = ls_matnr-matnr
+                                                   bwkey = ls_matnr-bwkey
+                                          BINARY SEARCH.
+    <ls_data>-zplp3 = ls_mbew-zplp3.
+    <ls_data>-zpld3 = ls_mbew-zpld3.
+    <ls_data>-waers = ls_mbew-waers.
+
+    READ TABLE lt_pir TRANSPORTING NO FIELDS WITH KEY ekorg = ls_matnr-bukrs
+                                                      matnr = ls_matnr-matnr
+                                                      werks = ls_matnr-werks
+                                             BINARY SEARCH.
+    IF sy-subrc = 0.
+      DATA(lv_tabix) = sy-tabix.
+      LOOP AT lt_pir INTO DATA(ls_pir) FROM lv_tabix.
+        IF ls_pir-ekorg <> ls_matnr-bukrs
+        OR ls_pir-matnr <> ls_matnr-matnr
+        OR ls_pir-werks <> ls_matnr-werks.
+          EXIT.
+        ENDIF.
+        READ TABLE lt_a017 TRANSPORTING NO FIELDS WITH KEY lifnr = ls_pir-lifnr
+                                                           matnr = ls_pir-matnr
+                                                           ekorg = ls_pir-ekorg
+                                                           werks = ls_pir-werks
+                                                           esokz = ls_pir-esokz
+                                                  BINARY SEARCH.
+        IF sy-subrc <> 0.
+          CONTINUE.
+        ENDIF.
+        <ls_data>-pir = 'X'.
+        lv_lifnr = |{ ls_pir-lifnr ALPHA = OUT }|.
+        CONDENSE lv_lifnr NO-GAPS.
+        IF <ls_data>-vendor_pir IS INITIAL.
+          <ls_data>-vendor_pir = lv_lifnr.
+        ELSE.
+          <ls_data>-vendor_pir = <ls_data>-vendor_pir && '/' && lv_lifnr.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    READ TABLE lt_eord TRANSPORTING NO FIELDS WITH KEY matnr = ls_matnr-matnr
+                                                       werks = ls_matnr-werks
+                                              BINARY SEARCH.
+    IF sy-subrc = 0.
+      <ls_data>-sourcelist = 'X'.
+      lv_tabix = sy-tabix.
+      LOOP AT lt_eord INTO DATA(ls_eord) FROM lv_tabix.
+        IF ls_eord-matnr <> ls_matnr-matnr
+        OR ls_eord-werks <> ls_matnr-werks.
+          EXIT.
+        ENDIF.
+        lv_lifnr = |{ ls_eord-lifnr ALPHA = OUT }|.
+        CONDENSE lv_lifnr NO-GAPS.
+        IF <ls_data>-vendor_sl IS INITIAL.
+          <ls_data>-vendor_sl = lv_lifnr.
+        ELSE.
+          <ls_data>-vendor_sl = <ls_data>-vendor_sl && '/' && lv_lifnr.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    IF  NOT <ls_data>-vendor_pir IS INITIAL
+    AND <ls_data>-vendor_pir = <ls_data>-vendor_sl.
+      <ls_data>-vendor_aligned = 'Yes'.
+    ELSE.
+      <ls_data>-vendor_aligned = 'No'.
+    ENDIF.
+
+*add feild for DimCubic = L + 2(W) + 2(H) by fxue 20250731  --start
+   <ls_data>-zdimcubic =  <ls_data>-LAENG + <ls_data>-BREIT * 2 +  <ls_data>-HOEHE * 2 .
+*add feild for DimCubic = L + 2(W) + 2(H) by fxue 20250731  --end
+
+
+    CLEAR: ls_t024x,
+           ls_t023t,
+           ls_t134t,
+           ls_atr03,
+           ls_atr02,
+           ls_marm,
+           ls_mbew.
+
+  ENDLOOP.
+
+  IF gt_data IS INITIAL.
+    MESSAGE s001 DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form frm_display_report
+*&---------------------------------------------------------------------*
+*& Display report
+*&---------------------------------------------------------------------*
+FORM frm_display_report .
+
+  DATA: ls_layout TYPE lvc_s_layo,
+        lt_fcat   TYPE lvc_t_fcat.
+
+  ls_layout-zebra = 'X'.
+  ls_layout-cwidth_opt = 'X'.
+
+  PERFORM frm_build_fcat CHANGING lt_fcat.
+
+  CALL FUNCTION 'REUSE_ALV_GRID_DISPLAY_LVC'
+    EXPORTING
+      i_callback_program      = sy-repid
+*     i_callback_pf_status_set = 'FRM_SET_STATUS'
+      i_callback_user_command = 'FRM_USER_COMMAND'
+      is_layout_lvc           = ls_layout
+      it_fieldcat_lvc         = lt_fcat
+*     I_DEFAULT               = 'X'
+      i_save                  = 'A'
+    TABLES
+      t_outtab                = gt_data
+    EXCEPTIONS
+      program_error           = 1
+      OTHERS                  = 2.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form frm_build_fcat
+*&---------------------------------------------------------------------*
+*& Build Fieldcatagory
+*&---------------------------------------------------------------------*
+FORM frm_build_fcat  CHANGING et_fcat TYPE lvc_t_fcat.
+
+  CALL FUNCTION 'LVC_FIELDCATALOG_MERGE'
+    EXPORTING
+      i_structure_name       = 'ZSMMR_023'
+      i_bypassing_buffer     = 'X'
+    CHANGING
+      ct_fieldcat            = et_fcat
+    EXCEPTIONS
+      inconsistent_interface = 1
+      program_error          = 2
+      OTHERS                 = 3.
+
+*  DELETE et_fcat WHERE fieldname = 'ZMM_EXTWG_ADD_DES'.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form check_sales_org
+*&---------------------------------------------------------------------*
+*& Check Sales Org.
+*&---------------------------------------------------------------------*
+FORM check_sales_org .
+
+  FREE gra_vkorg.
+  SELECT vkorg
+    INTO TABLE @DATA(lt_vkorg)
+    FROM tvko
+   WHERE vkorg IN @s_vkorg.
+
+  IF sy-subrc <> 0.
+    MESSAGE e013(zsd01).
+  ENDIF.
+
+  SORT lt_vkorg BY vkorg.
+  LOOP AT lt_vkorg INTO DATA(ls_vkorg).
+    AUTHORITY-CHECK OBJECT 'V_VBAK_VKO'
+    ID 'VKORG' FIELD ls_vkorg-vkorg
+    ID 'ACTVT' FIELD '03'.
+    IF sy-subrc = 0.
+      APPEND INITIAL LINE TO gra_vkorg ASSIGNING FIELD-SYMBOL(<ls_vkorg>).
+      <ls_vkorg>-sign = 'I'.
+      <ls_vkorg>-option = 'EQ'.
+      <ls_vkorg>-low = ls_vkorg-vkorg.
+    ENDIF.
+  ENDLOOP.
+
+  IF gra_vkorg[] IS INITIAL.
+    MESSAGE e014(zsd01).
+  ENDIF.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*&      FORM  frm_set_status
+*&---------------------------------------------------------------------*
+*       ALV Button processing
+*----------------------------------------------------------------------*
+FORM frm_user_command USING p_ucomm LIKE sy-ucomm
+                            i_selfield TYPE slis_selfield.
+  CASE p_ucomm.
+    WHEN '&IC1'.
+      READ TABLE gt_data INDEX i_selfield-tabindex INTO DATA(ls_data).
+      "IF i_selfield-fieldname = 'MATNR'
+      IF NOT ls_data-matnr IS INITIAL.
+        SET PARAMETER ID 'MXX' FIELD 'K'.
+        SET PARAMETER ID 'MAT' FIELD ls_data-matnr.
+        SET PARAMETER ID 'WRK' FIELD ls_data-werks.
+        CALL TRANSACTION 'MM03' AND SKIP FIRST SCREEN.
+      ENDIF.
+    WHEN OTHERS.
+  ENDCASE.
+
+ENDFORM. "user_command

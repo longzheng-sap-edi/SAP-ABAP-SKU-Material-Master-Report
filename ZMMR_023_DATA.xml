@@ -1,0 +1,22 @@
+*&---------------------------------------------------------------------*
+*& Include          ZMMR_023_DATA
+*&---------------------------------------------------------------------*
+TABLES: mara, mvke, marc.
+
+DATA: gt_data   TYPE TABLE OF zsmmr_023,
+      gra_vkorg TYPE RANGE OF vbak-vkorg.
+
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-t01.
+  SELECT-OPTIONS: s_vkorg FOR mvke-vkorg MEMORY ID vko,
+                  s_vtweg FOR mvke-vtweg,
+                  s_werks FOR marc-werks MEMORY ID wrk,
+                  s_matnr FOR mara-matnr,
+                  s_mtart FOR mara-mtart,
+                  s_mstae FOR mara-mstae,
+                  s_prdty FOR mara-zmm_prdty MATCHCODE OBJECT zmm_sh_prdty,
+                  s_matkl FOR mara-matkl,
+                  s_spras FOR sy-langu DEFAULT sy-langu,
+                  s_dismm FOR marc-dismm,
+                  s_beskz FOR marc-beskz,
+                  s_ersda FOR mara-ersda.
+SELECTION-SCREEN END   OF BLOCK b1.

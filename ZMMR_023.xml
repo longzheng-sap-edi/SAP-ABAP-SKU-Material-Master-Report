@@ -1,0 +1,32 @@
+*&---------------------------------------------------------------------*
+*& Report ZMMR_023
+*&---------------------------------------------------------------------*
+*&Program Name         : ZMMR_023
+*&TCODE                : ZMM023
+*&Program Des.         : Material Master Report
+*&Type of Program      : Report
+*&Development Company  : GWT
+*&Author               : Long Zheng
+*&Completion Date      : 2023-02-13
+*&---------------------------------------------------------------------*
+REPORT zmmr_023 MESSAGE-ID zmm01.
+
+*----------------------------------------------------------------------*
+* INCLUDE
+*----------------------------------------------------------------------*
+INCLUDE: zmmr_023_data,
+         zmmr_023_form.
+
+AT SELECTION-SCREEN ON s_vkorg.
+* Check sales org.
+  PERFORM check_sales_org.
+
+*----------------------------------------------------------------------*
+* START-OF-SELECTION
+*----------------------------------------------------------------------*
+START-OF-SELECTION.
+* Get data
+  PERFORM frm_get_data.
+
+* Display report
+  PERFORM frm_display_report.
